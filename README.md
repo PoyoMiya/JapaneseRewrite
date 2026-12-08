@@ -1,8 +1,5 @@
 # Japanese Rewrite
 
-[![Latest Release](https://img.shields.io/github/v/release/Himemiya/JapaneseRewrite?label=release)](https://github.com/Himemiya/JapaneseRewrite/releases/latest)
-[![License](https://img.shields.io/github/license/Himemiya/JapaneseRewrite)](LICENSE)
-
 Outer Wilds の公式日本語訳を見直し、日本語のフォントと表示を整えるMODです。**Echoes of the Eye** にも対応しています。
 
 *An improved Japanese translation and Japanese font overhaul for Outer Wilds (including Echoes of the Eye).*
@@ -51,7 +48,7 @@ Outer Wilds の公式日本語訳を見直し、日本語のフォントと表�
 - **ゲームスクリプトから抽出した会話ツリーを参照し、キャラクター同士のやりとりを自然な形に**
 - **会話・ノマイの文章・航行記録の間で、訳語を統一**
 
-> **Note:** 宇宙服HUDの燃料・重力表示や、探査艇の一部の計器などは、デザインを優先して英語表記に戻しています。
+> **※:** 宇宙服HUDの燃料・重力表示や、探査艇の一部の計器などは、デザインを優先して英語表記に戻しています。
 
 ---
 
@@ -94,7 +91,7 @@ Outer Wilds の公式日本語訳を見直し、日本語のフォントと表�
 | **翻訳切り替え機能** | 設定したキーを押すたびに、MOD訳・公式訳・英語原文を切り替えます | オフ |
 | **翻訳切り替えのキー** | 翻訳切り替え機能で使うキー | F9 |
 
-> **おまけ:** 翻訳切り替え機能は、テストプレイで使っていたものを残しました。公式訳や原文と見比べたいときにどうぞ。
+>  翻訳切り替え機能は、テストプレイで使っていたものを残しました。公式訳や原文と見比べたいときにどうぞ。
 
 ---
 
