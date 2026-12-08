@@ -1,7 +1,9 @@
 # Japanese Rewrite
 ![Japanese Rewrite](docs/thumbnail.png)
 
-Outer Wilds の公式日本語訳をもとに、文章の多くを原文から訳し直したMODです。あわせて日本語のフォントと表示も整えます。**Echoes of the Eye**にも対応しています。
+Outer Wilds の公式日本語訳をもとに、文章の多くを原文から訳し直したMODです。
+
+あわせて日本語のフォントと表示も整えます。**Echoes of the Eye**にも対応しています。
 
 *An improved Japanese translation and Japanese font overhaul for Outer Wilds (including Echoes of the Eye).*
 
