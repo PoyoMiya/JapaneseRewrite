@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer Wilds 全テキスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@400;500;700&family=M+PLUS+1+Code:wght@400;500&display=swap">
+<style>
+/* VOICE: 焚き火のそばで読み返す旅の記録。静かで、読みやすく。
+   IDEA: 探査艇の航行記録の画面——会話も壁文字も、枝分かれする記録として並ぶ。
+   PICTURE: 会話とノマイの文章は樹形図、航行記録とUIは原文と訳を並べた一覧。
+   COLOUR and TYPE: 夜の藍を地に、焚き火の橙（ハーシアン）とノマイの青を二つのアクセントに。Murecho と M PLUS 1 Code。
+   LAYOUT: 上に種類のタブ、左に人物や天体、右に本文。狭い画面では一覧が上に並ぶ。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f0ea,#0e1320);--panel:light-dark(#fffdf8,#161d2d);--ink:light-dark(#22201c,#e8e5de);--mute:light-dark(#6b675f,#97a0b2);
+--line:light-dark(#dad2c4,#2a3348);--fire:light-dark(#c4561a,#ff9a4a);--nomai:light-dark(#2563a6,#9cccff);--sand:light-dark(#9a5e28,#e3b07a);--chip:light-dark(#ece4d6,#212a3e);--acc:var(--fire)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.m-n{--acc:var(--nomai)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Murecho,"M PLUS 1 Code","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="m-d">
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px max(16px,3vw) 0;background:var(--panel)}
+.top h1{font-size:22px;line-height:1.2;margin:0;font-weight:700}
+.top h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.tg{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tg label,.tg button{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:14px;min-height:40px;background:none}
+.tg input{accent-color:var(--acc);width:16px;height:16px}
+.srch{flex:1 1 220px;max-width:340px}
+.srch input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.modes{flex-basis:100%;display:flex;gap:2px;overflow-x:auto;margin-top:4px}
+.modes a{flex:none;padding:10px 16px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent;font-weight:500;min-height:44px}
+.modes a[aria-current=true]{color:var(--ink);border-color:var(--acc)}
+.modes a span{font-size:12px;margin-left:4px;color:var(--mute)}
+header{border-bottom:1px solid var(--line)}
+</style>
+<header class="top">
+  <h1>Outer Wilds 全テキスト<small>日本語MOD・会話、ノマイの文章、航行記録、UI</small></h1>
+  <div class="srch"><input id="q" type="search" placeholder="全テキストを検索（日本語・英語）" aria-label="全テキストを検索"></div>
+  <div class="tg">
+    <label><input type="checkbox" id="showEn">原文</label>
+    <label><input type="checkbox" id="showOff">公式訳</label>
+    <button id="fold" type="button" hidden>すべて閉じる</button>
+  </div>
+  <nav class="modes" id="modes" aria-label="テキストの種類">
+    <a href="#d-0" data-m="d">会話</a><a href="#n-0" data-m="n">ノマイの文章</a><a href="#s-0" data-m="s">航行記録</a><a href="#u" data-m="u">UI</a><a href="#o" data-m="o">その他</a>
+  </nav>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 140px)}
+body.flat .wrap{grid-template-columns:minmax(0,1fr)}body.flat #nav{display:none}
+#nav{border-right:1px solid var(--line);padding:14px 10px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+#nav h2{font-size:13px;color:var(--mute);margin:14px 8px 4px;font-weight:500}
+#nav button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;cursor:pointer;min-height:40px;font-size:15px}
+#nav button span{color:var(--mute);font-size:13px}
+#nav button:hover{background:var(--chip)}
+#nav button[aria-current=true]{background:var(--acc);color:#fff}
+#nav button[aria-current=true] span{color:#fff}
+main{padding:22px max(16px,3vw) 80px}
+main h2{font-size:34px;line-height:1.1;margin:0 0 14px}
+.tabs,.areas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;min-height:40px}
+.tabs button[aria-selected=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+.areas a{font-size:13.5px;color:var(--sand);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--panel)}
+h3{font-size:21px;margin:34px 0 10px;color:var(--sand);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h3 code{font:12px "M PLUS 1 Code",monospace;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:-6px 0 16px}
+@media(max-width:700px){.wrap{grid-template-columns:1fr}#nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:4px;padding:8px}#nav h2{display:none}#nav button{flex:none;width:auto;gap:8px}main h2{font-size:28px}}
+</style>
+<div class="wrap">
+  <nav id="nav" aria-label="一覧"></nav>
+  <main id="main"><p style="color:var(--mute)">読み込んでいます…</p></main>
+</div>
+
+<style>
+.ln .en,.ln .off,.blk .en,.blk .off,.row .en,.row .off{display:none;font-size:13.5px;color:var(--mute);line-height:1.55;margin-top:2px}
+.ln .off::before,.blk .off::before,.row .off::before{content:"公式 ";color:var(--sand);font-weight:500}
+body.en .en,body.off .off{display:block!important}
+.node{margin:6px 0 10px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.node.root{border-left:4px solid var(--fire)}
+.nid{font:12px/1.4 "M PLUS 1 Code",monospace;color:var(--mute);margin-bottom:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cond{background:var(--chip);border-radius:4px;padding:1px 6px}
+.ln{margin:4px 0}
+.br{margin:0 0 0 12px;padding-left:14px;border-left:2px solid var(--line)}
+.opt{margin:10px 0 2px;color:var(--nomai);font-weight:500}
+.opt::before{content:"▶ ";font-size:12px}
+.jump{display:inline-block;margin:4px 0 8px;font-size:14px;color:var(--mute);background:none;border:0;border-bottom:1px dashed var(--mute);cursor:pointer;padding:2px 0}
+.cont{font-size:13px;color:var(--mute);margin:6px 0 0}
+details.obj{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:0 14px}
+details.obj>summary{cursor:pointer;list-style:none;padding:12px 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-height:44px}
+details.obj>summary::-webkit-details-marker{display:none}
+details.obj>summary::before{content:"▸";color:var(--mute);transition:transform .15s}
+details.obj[open]>summary::before{transform:rotate(90deg)}
+.kind{font-weight:700}.who{color:var(--mute);font-size:14px}
+.file{font:12px "M PLUS 1 Code",monospace;color:var(--mute);margin-left:auto}
+.body{padding:0 0 12px}
+.blk{margin:6px 0;padding:8px 12px;border-radius:8px;background:var(--bg)}
+.blk .br{margin-left:10px;padding-left:12px}
+.sp{color:var(--nomai);font-weight:700}
+.fact{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--bg)}
+.kx,.kr,.alt{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;margin-right:6px;font-weight:700}
+.kx{background:color-mix(in srgb,var(--fire) 22%,transparent);color:var(--fire)}.kr{background:color-mix(in srgb,var(--nomai) 22%,transparent);color:var(--nomai)}.alt{background:var(--chip);color:var(--mute);font-weight:400}
+.src{font-size:12.5px;color:var(--mute)}
+.fact .ln{margin-top:4px}
+details.sl{margin-bottom:8px}
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.row .tag{font-size:12px;color:var(--mute);white-space:nowrap;align-self:start;background:var(--chip);border-radius:4px;padding:1px 6px}
+.row>div{grid-column:1}
+.sm{font-size:.82em}.c-orange{color:#e8862e}.c-lightblue{color:var(--nomai)}.c-grey{color:var(--mute)}
+.hit{animation:hl 1.6s ease-out}
+@keyframes hl{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
+mark{background:color-mix(in srgb,var(--acc) 32%,transparent);color:inherit;border-radius:2px}
+.res{list-style:none;padding:0;margin:0}
+.res li{border-bottom:1px solid var(--line);padding:10px 0}
+.res button{background:none;border:0;padding:0;text-align:left;cursor:pointer;width:100%}
+.res b{color:var(--sand);font-size:13px;margin-right:6px}
+.more{margin:16px 0;padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;min-height:44px}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(s,speaker){
+  let h=esc(s);
+  h=h.replace(/&lt;Pause[^&]*?&gt;/gi,'').replace(/&lt;\/?Pause&gt;/gi,'');
+  h=h.replace(/&lt;(b|i)&gt;/g,'<b>').replace(/&lt;\/(b|i)&gt;/g,'</b>');
+  h=h.replace(/&lt;color=([a-z]+)&gt;/gi,(m,c)=>`<span class="c-${c.toLowerCase()}">`).replace(/&lt;\/color&gt;/gi,'</span>');
+  h=h.replace(/&lt;(SmallText|size=\d+)&gt;/gi,'<span class="sm">').replace(/&lt;\/(SmallText|size)&gt;/gi,'</span>');
+  h=h.replace(/&lt;[^&]{1,40}?&gt;/g,'');
+  if(speaker)h=h.replace(/^([^：<]{1,10})：/,'<span class="sp">$1</span>：').replace(/^([A-Z][A-Z' ]{1,14}):/,'<span class="sp">$1</span>:');
+  return h;
+}
+const plain=s=>String(s||'').replace(/<[^>]+>/g,'');
+const DATA={},FILES={d:'dlg.json',n:'nomai.json',s:'shiplog.json',u:'flat.json',o:'flat.json'};
+const load=m=>DATA[FILES[m]]?Promise.resolve(DATA[FILES[m]]):fetch(FILES[m]).then(r=>r.json()).then(d=>DATA[FILES[m]]=d);
+let mode='d',idx=0,tab=0;
+const nav=$('#nav'),main=$('#main');
+try{for(const k of ['en','off'])if(localStorage.getItem('ow-'+k)==='1'){$('#show'+(k==='en'?'En':'Off')).checked=true;document.body.classList.add(k)}}catch(e){}
+for(const [id,k] of [['#showEn','en'],['#showOff','off']])$(id).addEventListener('change',e=>{document.body.classList.toggle(k,e.target.checked);try{localStorage.setItem('ow-'+k,e.target.checked?'1':'0')}catch(_){}});
+const three=(t,cls,sp)=>`<div class="${cls}"><div>${fmt(t[1],sp)}</div><div class="en">${fmt(t[0],sp)}</div><div class="off">${fmt(t[2]||'（なし）',sp)}</div></div>`;
+
+/* 会話 */
+function dlgCount(c){let n=0;for(const t of c.trees){if(t.flat)n+=t.flat.length;else for(const x of t.nodes)n+=x.pages.length+x.opts.length}return n}
+function dlgTree(t){
+  if(t.flat)return '<p class="note">分岐の情報がない会話です。収録順に並べています。</p>'+t.flat.map(x=>x.o?`<div class="opt">${fmt(x.t[1])}<div class="ln"><div class="en">${fmt(x.t[0])}</div><div class="off">${fmt(x.t[2])}</div></div></div>`:three(x.t,'ln')).join('');
+  const map={};t.nodes.forEach(n=>map[n.id]=n);const seen=new Set(),anchor={};let uid=0;
+  function node(id,root){
+    const n=map[id];if(!n)return '';
+    if(seen.has(id))return `<button class="jump" data-to="${esc(anchor[id])}">→ 先に出た「${esc(id)}」へ</button>`;
+    seen.add(id);const a='n'+(uid++);anchor[id]=a;
+    let h=`<div class="node${root?' root':''}" id="${a}"><div class="nid">${esc(n.id)}${n.cond.map(c=>`<span class="cond">${c==='DEFAULT'?'最初に話しかけたとき':'条件：'+esc(c)}</span>`).join('')}</div>${n.pages.map(p=>three(p,'ln')).join('')}</div>`;
+    if(n.opts.length||n.next){
+      h+='<div class="br">';
+      for(const o of n.opts){h+=`<div class="opt">${fmt(o.t[1])}<div class="ln"><div class="en">${fmt(o.t[0])}</div><div class="off">${fmt(o.t[2])}</div></div></div>`;h+=o.to?node(o.to):'<div class="cont">（会話を終える）</div>'}
+      if(n.next)h+='<div class="cont">↓ 続けて</div>'+node(n.next);
+      h+='</div>';
+    }
+    return h;
+  }
+  let h='';for(const n of t.nodes)if(n.cond.length)h+=node(n.id,true);
+  const rest=t.nodes.filter(n=>!seen.has(n.id));
+  if(rest.length){h+='<p class="note" style="margin-top:22px">どこからもつながっていない節：</p>';for(const n of rest)if(!seen.has(n.id))h+=node(n.id,true)}
+  return h;
+}
+/* ノマイ */
+function nomaiTree(bs){
+  const kids={},ids=new Set(bs.map(b=>b.id));
+  for(const b of bs){const p=b.p&&ids.has(b.p)?b.p:'';(kids[p]=kids[p]||[]).push(b)}
+  const rec=p=>(kids[p]||[]).map(b=>`<div class="blk"><div>${fmt(b.t[1],1)}</div><div class="en">${fmt(b.t[0],1)}</div><div class="off">${fmt(b.t[2]||'（なし）',1)}</div></div>`+((kids[b.id]||[]).length?`<div class="br">${rec(b.id)}</div>`:'')).join('');
+  return rec('');
+}
+const nCount=p=>p.areas.reduce((n,a)=>n+a.objs.length,0);
+/* 航行記録 */
+const slCount=es=>es.reduce((n,e)=>n+1+slCount(e.kids),0);
+function slEntry(e,depth){
+  const f=e.facts.map(x=>`<div class="fact"><span class="${x.kind==='rumor'?'kr':'kx'}">${x.kind==='rumor'?'噂':'探索'}</span>${x.alt?'<span class="alt">別の文面</span>':''}${x.kind==='rumor'&&(x.rn||x.src)?`<span class="src">${x.rn?esc(x.rn):''}${x.src?'　出どころ：'+esc(x.src):''}</span>`:''}${three(x.t,'ln')}</div>`).join('');
+  const k=e.kids.length?`<div class="br">${e.kids.map(c=>slEntry(c,depth+1)).join('')}</div>`:'';
+  return `<details class="obj sl" open><summary><span class="kind">${fmt(e.name[1]||e.name[0])}</span><span class="who">${esc(e.name[0])}</span></summary><div class="body">${f}</div></details>${k}`;
+}
+/* 描画 */
+const FLAT={u:['ui','UI','メニュー、操作案内、HUD、設定画面などの文言です。'],o:['other','その他','看板の見出しや名前の欄など、ほかのどこにも入らない文章です。']};
+let shown=0,flatRows=[];
+function drawNav(d){
+  if(mode==='d'){let g='';nav.innerHTML=d.map((c,i)=>(c.group!==g?`<h2>${esc(g=c.group)}</h2>`:'')+`<button data-i="${i}" aria-current="${i===idx}">${esc(c.name)}<span>${dlgCount(c)}</span></button>`).join('')}
+  else if(mode==='n')nav.innerHTML=d.map((p,i)=>`<button data-i="${i}" aria-current="${i===idx}">${esc(p.name)}<span>${nCount(p)}</span></button>`).join('');
+  else if(mode==='s')nav.innerHTML=d.map((p,i)=>`<button data-i="${i}" aria-current="${i===idx}">${esc(p.name)}<span>${slCount(p.entries)}</span></button>`).join('');
+  else if(mode==='u'){const cs=uiCats(d);nav.innerHTML=cs.map((c,i)=>`<button data-i="${i}" aria-current="${i===idx}">${esc(c)}<span>${d.ui.filter(r=>r[4]===c).length}</span></button>`).join('')}
+  else nav.innerHTML='';
+}
+const uiCats=d=>[...new Set(d.ui.map(r=>r[4]))];
+function render(){
+  document.body.className=[mode==='n'?'m-n':'m-d',mode==='o'?'flat':'',$('#showEn').checked?'en':'',$('#showOff').checked?'off':''].join(' ');
+  document.querySelectorAll('#modes a').forEach(a=>a.setAttribute('aria-current',a.dataset.m===mode));
+  $('#fold').hidden=!/[ns]/.test(mode);
+  load(mode).then(d=>{
+    drawNav(d);
+    if(mode==='d'){const c=d[idx]||d[0];
+      let h=`<h2>${esc(c.name)}</h2>`;
+      if(c.trees.length>1)h+='<div class="tabs" role="tablist">'+c.trees.map((t,i)=>`<button role="tab" data-t="${i}" aria-selected="${i===tab}">${esc(t.title)}</button>`).join('')+'</div>';
+      else if(c.trees[0].title!=='会話')h+=`<p class="note">${esc(c.trees[0].title)}</p>`;
+      main.innerHTML=h+dlgTree(c.trees[Math.min(tab,c.trees.length-1)]);
+    }else if(mode==='n'){const p=d[idx]||d[0];
+      let h=`<h2>${esc(p.name)}</h2>`;
+      if(p.areas.length>1)h+='<div class="areas">'+p.areas.map((a,i)=>`<a href="#n-${idx}" data-a="a${i}">${esc(a.name)}</a>`).join('')+'</div>';
+      p.areas.forEach((a,i)=>{const sec=a.objs[0]&&a.objs[0].sector;h+=`<h3 id="a${i}">${esc(a.name)}${sec?`<code>${esc(sec)}</code>`:''}</h3>`;const n={};
+        for(const o of a.objs){n[o.kind]=(n[o.kind]||0)+1;const k=a.objs.filter(x=>x.kind===o.kind).length>1?o.kind+n[o.kind]:o.kind;
+          h+=`<details class="obj" open><summary><span class="kind">${esc(k)}</span><span class="who">${esc(o.who.join('、'))}</span><span class="file">${esc(o.file)}</span></summary><div class="body">${nomaiTree(o.blocks)}</div></details>`}});
+      main.innerHTML=h;
+    }else if(mode==='s'){const p=d[idx]||d[0];
+      main.innerHTML=`<h2>${esc(p.name)}</h2><p class="note">航行記録の項目と記録文です。<span class="kx">探索</span>は現地で確かめたこと、<span class="kr">噂</span>は人や記録から聞いたことです。</p>`+p.entries.map(e=>slEntry(e,0)).join('');
+    }else if(mode==='u'){const cs=uiCats(d),c=cs[idx]||cs[0];flatRows=d.ui.filter(r=>r[4]===c);shown=0;
+      main.innerHTML=`<h2>${esc(c)}</h2><p class="note">UI（メニュー、操作案内、HUD、設定画面などの文言）のうち、このカテゴリの文言です。翻訳表の番号順に並べています（${flatRows.length}件）。</p><div class="list" id="list"></div>`;more()
+    }else{const [key,title,desc]=FLAT[mode];flatRows=d[key];shown=0;
+      main.innerHTML=`<h2>${title}</h2><p class="note">${desc}（${flatRows.length}件）</p><div class="list" id="list"></div>`;more()}
+  });
+}
+function more(){
+  const list=$('#list');if(!list)return;const end=Math.min(shown+200,flatRows.length);
+  list.insertAdjacentHTML('beforeend',flatRows.slice(shown,end).map(t=>`<div class="row"><div>${fmt(t[1])}</div><span class="tag">${esc(t[3]||'')}</span><div class="en">${fmt(t[0])}</div><div class="off">${fmt(t[2]||'（なし）')}</div></div>`).join(''));
+  shown=end;$('#more')?.remove();
+  if(shown<flatRows.length)list.insertAdjacentHTML('afterend',`<button class="more" id="more">続きを表示（残り${flatRows.length-shown}件）</button>`);
+}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=mode+'-'+b.dataset.i});
+main.addEventListener('click',e=>{
+  if(e.target.id==='more'){more();return}
+  const t=e.target.closest('[data-t]');if(t){tab=+t.dataset.t;render();return}
+  const a=e.target.closest('[data-a]');if(a){e.preventDefault();document.getElementById(a.dataset.a).scrollIntoView({behavior:'smooth'});return}
+  const j=e.target.closest('.jump');if(j){const el=document.getElementById(j.dataset.to);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}return}
+  const r=e.target.closest('[data-r]');if(r){const [m,i,ti,key]=JSON.parse(r.dataset.r);$('#q').value='';mode=m;idx=i;tab=ti;
+    history.replaceState(null,'',/[dnsu]/.test(m)?`#${m}-${i}`:`#${m}`);
+    render();setTimeout(()=>{if(/[uo]/.test(m)){while(shown<flatRows.length&&!flatRows.slice(0,shown).some(t=>plain(t[1]).slice(0,24)===key))more()}
+      const el=[...main.querySelectorAll('.ln,.opt,.blk,.row')].find(x=>plain(x.firstElementChild?.innerHTML||x.innerHTML).replace(/&[a-z]+;/g,'').includes(key.slice(0,12)));
+      if(el){el.closest('details')?.setAttribute('open','');el.scrollIntoView({block:'center'});el.classList.add('hit')}},120)}
+});
+$('#fold').addEventListener('click',e=>{const ds=[...document.querySelectorAll('details.obj')];const open=ds.some(d=>d.open);ds.forEach(d=>d.open=!open);e.target.textContent=open?'すべて開く':'すべて閉じる'});
+function route(){
+  const m=/^#([dnsuo])(?:-(\d+))?$/.exec(location.hash);
+  const nm=m?m[1]:'d',ni=m&&m[2]?+m[2]:0;
+  if(nm!==mode||ni!==idx)tab=0;mode=nm;idx=ni;$('#q').value='';render();
+}
+addEventListener('hashchange',route);
+/* 検索 */
+let timer;
+$('#q').addEventListener('input',e=>{clearTimeout(timer);timer=setTimeout(()=>search(e.target.value.trim()),200)});
+function search(q){
+  if(!q){render();return}
+  Promise.all(['d','n','s','u'].map(load)).then(()=>{
+    const ql=q.toLowerCase(),out=[],has=l=>l.some(s=>s&&s.toLowerCase().includes(ql));
+    DATA['dlg.json'].forEach((c,ci)=>c.trees.forEach((t,ti)=>{const ls=t.flat?t.flat.map(x=>x.t):t.nodes.flatMap(n=>[...n.pages,...n.opts.map(o=>o.t)]);for(const l of ls)if(has(l))out.push(['d',ci,ti,'会話・'+c.name,l])}));
+    DATA['nomai.json'].forEach((p,pi)=>p.areas.forEach(a=>a.objs.forEach(o=>o.blocks.forEach(b=>{if(has(b.t))out.push(['n',pi,0,'ノマイ・'+p.name+'・'+a.name,b.t])}))));
+    const slWalk=(es,pi,pn)=>es.forEach(e=>{if(has(e.name))out.push(['s',pi,0,'航行記録・'+pn,e.name]);e.facts.forEach(x=>{if(has(x.t))out.push(['s',pi,0,'航行記録・'+pn+'・'+(e.name[1]||e.name[0]),x.t])});slWalk(e.kids,pi,pn)});
+    DATA['shiplog.json'].forEach((p,pi)=>slWalk(p.entries,pi,p.name));
+    {const cs=uiCats(DATA['flat.json']);DATA['flat.json'].ui.forEach(t=>{if(has(t))out.push(['u',cs.indexOf(t[4]),0,'UI・'+t[4],t])})}
+    DATA['flat.json'].other.forEach(t=>{if(has(t))out.push(['o',0,0,FLAT.o[1],t])});
+    const mk=s=>{const t=plain(s);const i=t.toLowerCase().indexOf(ql);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+    document.body.classList.add('flat');
+    main.innerHTML=`<h2>「${esc(q)}」の検索結果</h2><p class="note">${out.length}件${out.length>300?'（先頭300件を表示）':''}</p><ul class="res">`+
+      out.slice(0,300).map(([m,i,ti,where,l])=>`<li><button data-r="${esc(JSON.stringify([m,i,ti,plain(l[1]).slice(0,24)]))}"><b>${esc(where)}</b>${mk(l[1])}<div class="ln"><div class="en">${mk(l[0])}</div></div></button></li>`).join('')+'</ul>';
+  });
+}
+route();
+}
+</script>
+</body>
+</html>
