@@ -1,0 +1,55 @@
+{
+  "enabled": true,
+  "settings": {
+    "translation": {
+      "type": "toggle",
+      "value": true,
+      "title": "MODの翻訳",
+      "tooltip": "オフにすると公式の日本語訳で表示します。"
+    },
+    "fonts": {
+      "type": "toggle",
+      "value": true,
+      "title": "フォントの修正",
+      "tooltip": "用途別の日本語フォントに替え、行間や計器の表示を整えます。再起動後に反映されます。"
+    },
+    "bugFixes": {
+      "type": "toggle",
+      "value": true,
+      "title": "軽微なバグ修正",
+      "tooltip": "起動画面の文字が出ない問題などを修正します。"
+    },
+    "translationCheck": {
+      "type": "toggle",
+      "value": false,
+      "title": "翻訳切り替え機能",
+      "tooltip": "確認用に作った機能です。キーを押すたびに、MOD訳・公式訳・英語原文を切り替えます。 表示中の文章に反映されない時は、次に表示される文章から切り替わります。"
+    },
+    "translationCheckKey": {
+      "type": "selector",
+      "value": "F9",
+      "options": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "Insert",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Pause"
+      ],
+      "title": "翻訳切り替えのキー",
+      "tooltip": "翻訳切り替え機能で使うキーです。"
+    }
+  }
+}
