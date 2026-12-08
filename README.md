@@ -1,4 +1,5 @@
 # Japanese Rewrite
+![Japanese Rewrite](docs/thumbnail.png)
 
 Outer Wilds の公式日本語訳を見直し、日本語のフォントと表示を整えるMODです。**Echoes of the Eye** にも対応しています。
 
