@@ -1,6 +1,9 @@
 # Japanese Rewrite
+![Japanese Rewrite](docs/thumbnail.png)
 
-Outer Wilds の公式日本語訳を見直し、日本語のフォントと表示を整えるMODです。**Echoes of the Eye** にも対応しています。
+Outer Wilds の公式日本語訳をもとに、文章の多くを原文から訳し直したMODです。
+
+あわせて日本語のフォントと表示も整えます。**Echoes of the Eye**にも対応しています。
 
 *An improved Japanese translation and Japanese font overhaul for Outer Wilds (including Echoes of the Eye).*
 
@@ -9,9 +12,11 @@ Outer Wilds の公式日本語訳を見直し、日本語のフォントと表�
 ## 導入
 
 1. [Outer Wilds Mod Manager](https://outerwildsmods.com/mod-manager/) を導入します。
-2. Mod Manager 上で「**Japanese Rewrite**」を検索し、インストールします。
 
-> **GitHub からのダウンロードは不要です。** 
+2. 以下のリンク(**owmods://も含むすべて**)をコピーして、ブラウザのURLに貼り付けてください。Mod Manegerが開くのでそのままインストールします。
+
+owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/download/v0.1.0/Himemiya.JapaneseRewrite.zip
+
 
 ---
 
@@ -20,8 +25,7 @@ Outer Wilds の公式日本語訳を見直し、日本語のフォントと表�
 
 **(https://poyomiya.github.io/JapaneseRewrite/)**
 
-ゲーム内の日本語テキスト **3,721項目のうち、約74%（2,760項目）** に手を入れました。(Claude Opus 5.5を使用)
-
+ゲーム内の日本語テキスト **3,721項目のうち、約74%（2,760項目）** に手を入れました。
 | 区分 | 項目数 | 変更した項目 |
 |---|---:|---:|
 | **会話・ノマイの文章・記録など** | 2,424 | 2,334（約96%） |
@@ -85,6 +89,8 @@ Outer Wilds の公式日本語訳を見直し、日本語のフォントと表�
 ---
 
 ## クレジット・ライセンス
+
+**翻訳の見直しとプログラムの作成には、「Claude Opus5.5」の補助を使用しています。訳文と仕様の判断・確認は作者が行っています。**
 
 | 対象 | ライセンス・権利 |
 |---|---|
