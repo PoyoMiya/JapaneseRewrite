@@ -21,7 +21,7 @@ owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/downlo
 ---
 
 ## 翻訳
-**※全テキストのまとめページです。MOD訳、公式訳、英語原文が参照できます。（ネタバレ注意。クリアするまで見ないで下さい）**
+**※全テキストのまとめページです。MOD訳、公式訳、英語原文が参照できます。（当然ながらネタバレ注意）**
 
 **(https://poyomiya.github.io/JapaneseRewrite/)**
 
