@@ -93,6 +93,7 @@ namespace JapaneseRewrite
                 {
                     try { tt.SetLanguage(TextTranslation.Language.JAPANESE); }
                     catch (NullReferenceException) { }
+                    RefreshOpenTexts();
                 }
             }
         }
@@ -722,6 +723,8 @@ namespace JapaneseRewrite
                         {
                             value = ConsoleFont;
                             FitConsoleFont(__instance, orig, value);
+                            // 行間もそろえる(シグナルスコープの「周波数：」と周波数名の2行がくっつかないように)
+                            ApplyLineSpacingFix(__instance, value);
                         }
                         else value = ToOfficial(value);
                         return;
@@ -780,7 +783,11 @@ namespace JapaneseRewrite
                             _inSetter = true;
                             try { __instance.font = off; } finally { _inSetter = false; }
                         }
-                        if (ConsoleFont != null) FitConsoleFont(__instance, orig);
+                        if (ConsoleFont != null)
+                        {
+                            FitConsoleFont(__instance, orig);
+                            ApplyLineSpacingFix(__instance, __instance.font);
+                        }
                         return;
                     }
                     if (!IsJapanese()) return;
@@ -867,7 +874,9 @@ namespace JapaneseRewrite
             if (EnglishLabelsAnywhere.Contains(sq)) return true;
             // 「着陸カメラ」は、操縦席の画面の枠と損傷モニターで同じ訳を使う。
             // 損傷モニター(親の名前に Damage を含む)の中は日本語のまま、それ以外は英語版の「LANDING CAM」にする
-            if (sq == "着陸カメラ")
+            // 文字の書き換え(LANDING CAM・GRAVITY)はMODの訳の一部なので、MOD翻訳の表示のときだけ行う
+            // (翻訳切り替えで公式訳にしたときは、公式どおり「着陸カメラ」「重力」のまま)
+            if (sq == "着陸カメラ" && _mode == 0)
             {
                 if (IsUnder(t, "Damage")) return false;
                 _inSetter = true;
@@ -875,7 +884,7 @@ namespace JapaneseRewrite
                 return true;
             }
             if (!IsInHud(t)) return false;
-            if (sq == "重力")
+            if (sq == "重力" && _mode == 0)
             {
                 _inSetter = true;
                 try { t.text = "GRAVITY"; } finally { _inSetter = false; }
@@ -1018,14 +1027,115 @@ namespace JapaneseRewrite
             }
             if (_mode == prev) return; // 切り替え先が無い
 
-            // 言語を設定し直すと、ゲームが翻訳を読み込み直し、表示中の文字も更新される
+            // 言語を設定し直すと、ゲームが翻訳を読み込み直し、メニューなどの文字も更新される
             try { tt.SetLanguage(TextTranslation.Language.JAPANESE); }
             catch (NullReferenceException) { }
+            // 表示中の会話・壁文字はそのままでは変わらないので、描き直させる
+            RefreshOpenTexts();
 
             string msg = "表示：" + ModeNames[_mode];
             ModHelper.Console.WriteLine(msg, MessageType.Info);
             _toastText = msg;
             _toastUntil = Time.unscaledTime + ToastSeconds;
+        }
+
+        // ---- 表示中の会話・看板・壁文字を、今の翻訳で描き直す ----
+        // 会話(看板・メモも同じ仕組み)：表示中のページと選択肢を、ページを進めずに作り直す。
+        //   ゲームの DialogueNode.GetNextPage と同じ組み立て方(ノード名＋ページの鍵 を翻訳)で本文を作る
+        // 壁文字(翻訳ツール)：表示する文章を差し替えると、ツール側が自分で読み直す(翻訳済みの文章は短い演出で出る)
+        private static readonly FieldInfo F_TreeNode = AccessTools.Field(typeof(CharacterDialogueTree), "_currentNode");
+        private static readonly FieldInfo F_TreeBox = AccessTools.Field(typeof(CharacterDialogueTree), "_currentDialogueBox");
+        private static readonly FieldInfo F_TreeName = AccessTools.Field(typeof(CharacterDialogueTree), "_characterName");
+        private static readonly FieldInfo F_NodeName = AccessTools.Field(typeof(DialogueNode), "_name");
+        private static readonly FieldInfo F_NodePages = AccessTools.Field(typeof(DialogueNode), "_listPagesToDisplay");
+        private static readonly FieldInfo F_NodeOpts = AccessTools.Field(typeof(DialogueNode), "_listDialogueOptions");
+        private static readonly FieldInfo F_TrText = AccessTools.Field(typeof(NomaiTranslatorProp), "_nomaiTextComponent");
+        private static readonly FieldInfo F_TrID = AccessTools.Field(typeof(NomaiTranslatorProp), "_currentTextID");
+        private static readonly FieldInfo F_TrNode = AccessTools.Field(typeof(NomaiTranslatorProp), "_textNodeToDisplay");
+        // 村の道しるべなど(TranslatedSign)：英語以外のときだけ読める看板。文章はUIの訳(番号)から取る
+        private static readonly FieldInfo F_SignText = AccessTools.Field(typeof(TranslatedSign), "_text");
+        private static readonly FieldInfo F_SignBox = AccessTools.Field(typeof(TranslatedSign), "_currentDialogueBox");
+
+        private static void RefreshOpenTexts()
+        {
+            // 文字の見た目(フォント・大きさ・行間)の調整も、表示中の文字に掛け直す。
+            // 言語を設定し直すと、ゲームが一部の文字の設定を戻してしまい、
+            // 道具を出し直す(文字が有効になり直す)まで崩れたままになるため。
+            // ゲーム側が次のフレームで設定し直すものもあるので、1フレーム後にもう一度掛ける
+            ReapplyFontFixes();
+            if (Instance != null) Instance.StartCoroutine(ReapplyFontFixesNextFrame());
+
+            try
+            {
+                foreach (var tree in FindObjectsOfType<CharacterDialogueTree>())
+                {
+                    if (tree == null || !tree.InConversation()) continue;
+                    var node = F_TreeNode?.GetValue(tree) as DialogueNode;
+                    var box = F_TreeBox?.GetValue(tree) as DialogueBoxVer2;
+                    if (node == null || box == null) continue;
+                    var pages = F_NodePages?.GetValue(node) as List<string>;
+                    int page = node.CurrentPage;
+                    if (pages == null || page < 0 || page >= pages.Count) continue;
+                    string main = TextTranslation.Translate((F_NodeName?.GetValue(node) as string) + pages[page]).Trim();
+                    var opts = new List<DialogueOption>();
+                    if (!node.HasNext() && F_NodeOpts?.GetValue(node) is List<DialogueOption> all) opts.AddRange(all);
+                    box.SetDialogueText(main, opts);
+                    string who = F_TreeName?.GetValue(tree) as string;
+                    if (!string.IsNullOrEmpty(who)) box.SetNameField(TextTranslation.Translate(who));
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("表示中の会話を描き直せませんでした: " + e.Message, MessageType.Warning);
+            }
+            try
+            {
+                foreach (var sign in FindObjectsOfType<TranslatedSign>())
+                {
+                    if (sign == null || !sign.InConversation()) continue;
+                    var box = F_SignBox?.GetValue(sign) as DialogueBoxVer2;
+                    if (box == null || F_SignText == null) continue;
+                    box.SetDialogueText(UITextLibrary.GetString((UITextType)F_SignText.GetValue(sign)), new List<DialogueOption>());
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("表示中の看板を描き直せませんでした: " + e.Message, MessageType.Warning);
+            }
+            try
+            {
+                foreach (var tr in FindObjectsOfType<NomaiTranslatorProp>())
+                {
+                    var nt = F_TrText?.GetValue(tr) as NomaiText;
+                    if (nt == null || F_TrNode?.GetValue(tr) == null) continue;
+                    string text = nt.GetTextNode((int)F_TrID.GetValue(tr));
+                    if (text != null) F_TrNode.SetValue(tr, text);
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("表示中の壁文字を描き直せませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        private static void ReapplyFontFixes()
+        {
+            if (!OptFonts) return;
+            try
+            {
+                foreach (var t in FindObjectsOfType<Text>())
+                    if (t != null && t.isActiveAndEnabled) Patch_TextOnEnable.Postfix(t);
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("文字の見た目を掛け直せませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        private static System.Collections.IEnumerator ReapplyFontFixesNextFrame()
+        {
+            yield return null;
+            ReapplyFontFixes();
         }
 
         // ---- 切り替えたことを画面に表示する ----

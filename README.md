@@ -1,5 +1,5 @@
 # Japanese Rewrite
-![Japanese Rewrite](docs/thumbnail.png)
+![Japanese Rewrite](https://raw.githubusercontent.com/PoyoMiya/JapaneseRewrite/main/docs/thumbnail.png)
 
 Outer Wilds の公式日本語訳をもとに、文章の多くを原文から訳し直したMODです。
 
@@ -9,21 +9,25 @@ Outer Wilds の公式日本語訳をもとに、文章の多くを原文から�
 
 ---
 
+> **最新版 v0.1.2（2026/12/09）**
+> 翻訳切り替え機能で、表示中の会話・看板・壁文字もその場で切り替わるようになりました。
+
+---
+
 ## 導入
 
 1. [Outer Wilds Mod Manager](https://outerwildsmods.com/mod-manager/) を導入します。
 
-2. 以下のリンク(**owmods://も含むすべて**)をコピーして、ブラウザのURLに貼り付けてください。Mod Manegerが開くのでそのままインストールします。
+2. 以下のリンク(**owmods://も含むすべて**)をコピーして、ブラウザのURLに貼り付けてください。Mod Managerが開くのでそのままインストールします。
 
-owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/download/v0.1.1/Himemiya.JapaneseRewrite.zip
-
+owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/latest/download/Himemiya.JapaneseRewrite.zip
 
 ---
 
 ## 翻訳
 **※全テキストのまとめページです。MOD訳、公式訳、英語原文が参照できます。（当然ながらネタバレ注意）**
 
-**(https://poyomiya.github.io/JapaneseRewrite/)**
+**https://poyomiya.github.io/JapaneseRewrite/**
 
 ゲーム内の日本語テキスト **3,721項目のうち、約74%（2,760項目）** に手を入れました。
 | 区分 | 項目数 | 変更した項目 |
