@@ -16,7 +16,7 @@ Outer Wilds の公式日本語訳をもとに、文章の多くを原文から�
 
 1. [Outer Wilds Mod Manager](https://outerwildsmods.com/mod-manager/) を導入します。
 
-2. 以下のリンク(**owmods://も含むすべて**)をコピーして、ブラウザのURLに貼り付けてください。Mod Managerが開くのでそのままインストールします。
+2. 以下のリンク(**owmods://も含むすべて**)をコピーして、ブラウザのURLに貼り付けてください。Mod Managerが開くのでそのままインストールします。（更新する場合も同じです）
 
 owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/latest/download/Himemiya.JapaneseRewrite.zip
 
