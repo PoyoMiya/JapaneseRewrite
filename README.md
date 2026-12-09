@@ -8,8 +8,8 @@ Outer Wilds の公式日本語訳をもとに、文章の多くを原文から�
 *An improved Japanese translation and Japanese font overhaul for Outer Wilds (including Echoes of the Eye).*
 
 ---
-
-
+> **最新版 v0.1.2（2026/12/09）**
+> 翻訳切り替え機能で、表示中の会話・看板・壁文字もその場で切り替わるようになりました。
 ---
 
 ## 導入
@@ -23,9 +23,10 @@ owmods://install-url/https://github.com/PoyoMiya/JapaneseRewrite/releases/latest
 ---
 
 ## 翻訳
-**※全テキストのまとめページです。MOD訳、公式訳、英語原文が参照できます。（当然ながらネタバレ注意）**
 
-**https://poyomiya.github.io/JapaneseRewrite/**
+> [!Tip]
+> **[全テキストのまとめページです。](https://poyomiya.github.io/JapaneseRewrite/)**
+> MOD訳・公式訳・英語原文を見比べられます。（ネタバレ注意）
 
 ゲーム内の日本語テキスト **3,721項目のうち、約74%（2,760項目）** に手を入れました。
 | 区分 | 項目数 | 変更した項目 |
