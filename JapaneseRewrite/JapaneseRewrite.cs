@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -21,16 +22,17 @@ namespace JapaneseRewrite
         // 既定値は翻訳チェック機能だけオフ、ほかはオン。default-config.json に無い項目も既定値で扱う。
         // 「再起動後に反映」の項目は、起動時の値をゲーム終了まで使う(途中で切り替えると表示が混ざるため)
         private static bool OptTranslation = true;   // MODの翻訳文を使う(オフなら公式の日本語訳)      … すぐ反映
+        private static bool OptClassic = false;     // 古典SF風翻訳(MODの翻訳を Translation_ClassicSF.xml に替える) … すぐ反映
         private static bool OptSwitchKey = false;    // 翻訳チェック機能(キーで表示を切り替える)         … すぐ反映
         private static Key _switchKey = Key.F9;      // 翻訳チェック機能のキー(設定で選ぶ)               … すぐ反映
-        private static bool OptScrollPrompt = true;  // 軽微なバグ修正：航行記録のスクロール案内を常に出す … すぐ反映
-        private static bool OptFonts = true;         // フォントの修正(以下の5つも含めてまとめて切り替え)  … 再起動後
+        private static bool OptScrollPrompt = true;  // フォントの修正に含む：航行記録のスクロール案内を常に出す … 再起動後
+        private static bool OptFonts = true;         // フォントの修正(以下の項目と、スクロール案内・起動画面の修正もまとめて切り替え) … 再起動後
         private static bool OptConsoleFont = true;   //   操縦席の画面・シグナルスコープの文字をM PLUSに
         private static bool OptLineSpacing = true;   //   行間の補正
         private static bool OptOptionSpacing = true; //   会話の選択肢の間隔の補正
         private static bool OptHudEnglish = true;    //   計器・操縦席の表示を英語版の文字に
         private static bool OptCreditsEnglish = true;//   スタッフロールの英字を英語版のフォントに
-        private static bool OptSplash = true;        // 軽微なバグ修正：起動時のゲームパッド推奨画面の文字を出す … 再起動後
+        private static bool OptSplash = true;        // フォントの修正に含む：起動時のゲームパッド推奨画面の文字を出す … 再起動後
 
         private static bool _settingsLoaded;
 
@@ -57,8 +59,11 @@ namespace JapaneseRewrite
 
         private void LoadSettings(IModConfig c, bool initial)
         {
+            bool needReload = false;
             bool oldTranslation = OptTranslation;
             OptTranslation = GetOpt(c, "translation", true);
+            bool oldClassic = OptClassic;
+            OptClassic = GetOpt(c, "classicSF", false);
             bool oldSwitch = OptSwitchKey;
             OptSwitchKey = GetOpt(c, "translationCheck", false);
             _switchKey = GetKeyOpt(c, "translationCheckKey", Key.F9);
@@ -66,36 +71,25 @@ namespace JapaneseRewrite
             {
                 // 翻訳チェック機能を切ったら、通常の表示に戻す
                 _mode = OptTranslation ? 0 : 1;
-                var tt0 = TextTranslation.Get();
-                if (tt0 != null && tt0.GetLanguage() == TextTranslation.Language.JAPANESE)
-                {
-                    try { tt0.SetLanguage(TextTranslation.Language.JAPANESE); }
-                    catch (NullReferenceException) { }
-                }
+                needReload = true;
             }
-            // 軽微なバグ修正は1つの設定にまとめている(スクロール案内はすぐ、起動画面は次の起動から反映)
-            OptScrollPrompt = GetOpt(c, "bugFixes", true);
             if (initial)
             {
                 // フォントの修正は1つの設定にまとめている(個々の処理は同じ値で切り替える)
                 OptFonts = GetOpt(c, "fonts", true);
+                // 以前の「軽微なバグ修正」(スクロール案内・起動画面の文字)もフォントの修正に含める
                 OptConsoleFont = OptLineSpacing = OptOptionSpacing = OptHudEnglish = OptCreditsEnglish = OptFonts;
-                OptSplash = GetOpt(c, "bugFixes", true);
+                OptScrollPrompt = OptSplash = OptFonts;
                 _settingsLoaded = true;
             }
-            else if (oldTranslation != OptTranslation)
+            else if (oldTranslation != OptTranslation || oldClassic != OptClassic)
             {
                 // 翻訳文の切り替えは、言語を設定し直して読み込み直させる
                 if (!OptTranslation && _mode == 0) _mode = 1;
                 if (OptTranslation && _mode == 1) _mode = 0;
-                var tt = TextTranslation.Get();
-                if (tt != null && tt.GetLanguage() == TextTranslation.Language.JAPANESE)
-                {
-                    try { tt.SetLanguage(TextTranslation.Language.JAPANESE); }
-                    catch (NullReferenceException) { }
-                    RefreshOpenTexts();
-                }
+                needReload = true;
             }
+            if (needReload) ReloadTranslation();
         }
 
         // MODの設定画面で値が変わったとき(と、読み込み時)にOWMLから呼ばれる
@@ -106,6 +100,12 @@ namespace JapaneseRewrite
 
         // assets/Translation.xml の中身(起動時に1度だけ読み込む)
         private static string _xml;
+
+        // assets/Translation_ClassicSF.xml の中身(古典SF風翻訳。無ければ通常のMOD訳を使う)
+        private static string _xmlClassic;
+
+        // 今のMOD訳(古典SF風がオンで、ファイルがあればそちら)
+        private static string ModXml => OptClassic && _xmlClassic != null ? _xmlClassic : _xml;
 
         // 差し替えたフォントに付ける目印(二重の差し替えを防ぐ)
         private const string FontTag = "_JapaneseRewrite";
@@ -156,12 +156,19 @@ namespace JapaneseRewrite
             if (File.Exists(path)) _xml = File.ReadAllText(path);
             else ModHelper.Console.WriteLine("Translation.xml が見つかりません: " + path, MessageType.Error);
 
+            var pathClassic = Path.Combine(ModHelper.Manifest.ModFolderPath, "assets", "Translation_ClassicSF.xml");
+            if (File.Exists(pathClassic)) _xmlClassic = File.ReadAllText(pathClassic);
+            else if (OptClassic) ModHelper.Console.WriteLine("Translation_ClassicSF.xml が見つからないため、古典SF風翻訳は使えません: " + pathClassic, MessageType.Warning);
+
             // 原文(英語)の表示用。無ければ、切り替えで英語は選べない
             var enPath = Path.Combine(ModHelper.Manifest.ModFolderPath, "assets", "Translation_en.xml");
             if (File.Exists(enPath)) _enXml = File.ReadAllText(enPath);
             else if (OptSwitchKey) ModHelper.Console.WriteLine("Translation_en.xml が見つからないため、英語原文には切り替えられません: " + enPath, MessageType.Warning);
 
-            new Harmony("Author.JapaneseRewrite").PatchAll(Assembly.GetExecutingAssembly());
+            var harmony = new Harmony("Author.JapaneseRewrite");
+            harmony.PatchAll(Assembly.GetExecutingAssembly());
+            PatchCachedTexts(harmony);
+            PatchOptionCursor(harmony);
 
             // ---- フォント ----
             _installedFonts = Font.GetOSInstalledFontNames();
@@ -175,6 +182,7 @@ namespace JapaneseRewrite
 
             LoadManager.OnCompleteSceneLoad += (from, to) =>
             {
+                ForgetDestroyedTexts();
                 if (OptFonts) ReplaceJapaneseFonts();
                 if (OptSplash) FixGamepadSplashFont();
             };
@@ -191,6 +199,33 @@ namespace JapaneseRewrite
             }
         }
 
+        // 場面が替わって消えた文字要素の控えを捨てる(残しておくと、遊び続けるうちにメモリーが増えていく)
+        private static void ForgetDestroyedTexts()
+        {
+            try
+            {
+                Forget(_origOptionSpacing);
+                Forget(_keepOfficialCache);
+                Forget(_origByText);
+                Forget(_origSizeByText);
+                Forget(_rawLineSpacing);
+                Forget(_inHudCache);
+                Forget(_gameFontBeforeForce);
+                _forcedOriginal.RemoveWhere(t => t == null);
+                _pinnedFontTexts.RemoveWhere(t => t == null);
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("消えた文字の控えを整理できませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        private static void Forget<TKey, TValue>(Dictionary<TKey, TValue> map) where TKey : UnityEngine.Object
+        {
+            // Unity では、消えたものは null と等しいと判定される
+            foreach (var key in map.Keys.Where(k => (UnityEngine.Object)k == null).ToList()) map.Remove(key);
+        }
+
         // ================= 用途ごとのフォント =================
 
         private void InitCategoryFonts()
@@ -202,6 +237,9 @@ namespace JapaneseRewrite
             }
         }
 
+        // Murecho に無いが、航行記録とノマイの文章(M PLUS 1 Code で表示)にしか出てこない文字。警告の対象から外す
+        private const string NotShownInMurecho = "覗頸叶稀拮穿劫";
+
         // 同梱フォントごとに、翻訳文で使っている日本語の文字のうち、収録されていないものを調べる。
         // 収録されていない文字は、Unity が Windows の別のフォントから字形を借りて表示するため、その文字だけ見た目が変わる。
         // 欠けている文字があるときだけ、警告を出す。
@@ -210,12 +248,14 @@ namespace JapaneseRewrite
             if (_xml == null) return;
             try
             {
-                var chars = new HashSet<char>(_xml.Where(c => c >= '\u3000' && !char.IsSurrogate(c)));
+                var chars = new HashSet<char>((_xml + (_xmlClassic ?? "")).Where(c => c >= '\u3000' && !char.IsSurrogate(c)));
                 var names = new[] { BaseFontName }.Concat(Categories.Select(c => c.FontName)).Distinct();
                 foreach (var name in names)
                 {
                     if (!_bundleFonts.TryGetValue(name, out var font)) continue;
-                    var missing = chars.Where(c => !font.HasCharacter(c)).OrderBy(c => c).ToList();
+                    // Murecho に無くても、Murecho では表示しない文字は数えない
+                    bool murecho = name.StartsWith("Murecho");
+                    var missing = chars.Where(c => !font.HasCharacter(c) && !(murecho && NotShownInMurecho.IndexOf(c) >= 0)).OrderBy(c => c).ToList();
                     if (missing.Count == 0) continue;
                     ModHelper.Console.WriteLine(
                         $"「{name}」に無い文字 {missing.Count}字(別のフォントで代わりに表示されます): {new string(missing.ToArray())}",
@@ -247,6 +287,61 @@ namespace JapaneseRewrite
 
             vg.spacing = want;
             LayoutRebuilder.MarkLayoutForRebuild(parent as RectTransform);
+        }
+
+        // ---- 選択肢のカーソル(ボタンの絵と矢印)の高さ ----
+        // カーソルは公式フォントの行の高さに合わせた位置に置かれている。Murecho は行の上のゆとりが広く、
+        // その分だけ文字が下がるので、カーソルも同じだけ下げて、1行目の文字の中心にそろえる。
+        // 値は文字サイズ32のときのもの(1080p の画面で測った、文字とカーソルの中心の差)。大きくすると下がる
+        private const float OptionCursorDrop = 8.4f;
+
+        // カーソルは選択が変わるたびにここを通るので、その時に位置を合わせる
+        private static void OnOptionSelected(Component __instance)
+        {
+            try
+            {
+                var text = __instance.GetComponentInChildren<Text>(true);
+                if (text == null) return;
+                float drop = IsJapanese() && OptFonts && OptOptionSpacing ? OptionCursorDrop * text.fontSize / 32f : 0f;
+
+                foreach (var g in __instance.GetComponentsInChildren<Graphic>(true))
+                {
+                    if (g is Text || g.transform == __instance.transform || text.transform.IsChildOf(g.transform)) continue;
+                    // 絵の中に絵が入っているときは、外側だけ動かす(二重に動かさない)
+                    var outer = g.transform.parent == null ? null : g.transform.parent.GetComponentInParent<Graphic>();
+                    if (outer != null && !(outer is Text) && outer.transform != __instance.transform
+                        && outer.transform.IsChildOf(__instance.transform)) continue;
+
+                    var rt = g.rectTransform;
+                    var tag = g.GetComponent<OrigPosTag>();
+                    if (tag == null)
+                    {
+                        if (drop == 0f) continue;
+                        tag = g.gameObject.AddComponent<OrigPosTag>();
+                        tag.y = rt.anchoredPosition.y;
+                    }
+                    float want = tag.y - drop;
+                    if (!Mathf.Approximately(rt.anchoredPosition.y, want))
+                        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, want);
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("選択肢のカーソルの位置を合わせられませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        private void PatchOptionCursor(Harmony harmony)
+        {
+            try
+            {
+                harmony.Patch(AccessTools.Method(typeof(DialogueOptionUI), "SetSelected"),
+                    postfix: new HarmonyMethod(AccessTools.Method(typeof(JapaneseRewrite), nameof(OnOptionSelected))));
+            }
+            catch (Exception e)
+            {
+                ModHelper.Console.WriteLine("選択肢のカーソルの調整を準備できませんでした: " + e.Message, MessageType.Warning);
+            }
         }
 
         // ================= 同梱フォント =================
@@ -876,7 +971,8 @@ namespace JapaneseRewrite
             // 損傷モニター(親の名前に Damage を含む)の中は日本語のまま、それ以外は英語版の「LANDING CAM」にする
             // 文字の書き換え(LANDING CAM・GRAVITY)はMODの訳の一部なので、MOD翻訳の表示のときだけ行う
             // (翻訳切り替えで公式訳にしたときは、公式どおり「着陸カメラ」「重力」のまま)
-            if (sq == "着陸カメラ" && _mode == 0)
+            // 「着陸写真機」は古典SF風翻訳での訳
+            if ((sq == "着陸カメラ" || sq == "着陸写真機") && _mode == 0)
             {
                 if (IsUnder(t, "Damage")) return false;
                 _inSetter = true;
@@ -1027,13 +1123,9 @@ namespace JapaneseRewrite
             }
             if (_mode == prev) return; // 切り替え先が無い
 
-            // 言語を設定し直すと、ゲームが翻訳を読み込み直し、メニューなどの文字も更新される
-            try { tt.SetLanguage(TextTranslation.Language.JAPANESE); }
-            catch (NullReferenceException) { }
-            // 表示中の会話・壁文字はそのままでは変わらないので、描き直させる
-            RefreshOpenTexts();
+            ReloadTranslation();
 
-            string msg = "表示：" + ModeNames[_mode];
+            string msg = "表示：" + (_mode == 0 && OptClassic && _xmlClassic != null ? "古典SF風翻訳" : ModeNames[_mode]);
             ModHelper.Console.WriteLine(msg, MessageType.Info);
             _toastText = msg;
             _toastUntil = Time.unscaledTime + ToastSeconds;
@@ -1055,6 +1147,22 @@ namespace JapaneseRewrite
         // 村の道しるべなど(TranslatedSign)：英語以外のときだけ読める看板。文章はUIの訳(番号)から取る
         private static readonly FieldInfo F_SignText = AccessTools.Field(typeof(TranslatedSign), "_text");
         private static readonly FieldInfo F_SignBox = AccessTools.Field(typeof(TranslatedSign), "_currentDialogueBox");
+
+        // 今の設定の翻訳を読み込み直し、画面の文字に反映する
+        private static void ReloadTranslation()
+        {
+            var tt = TextTranslation.Get();
+            if (tt == null || tt.GetLanguage() != TextTranslation.Language.JAPANESE) return;
+
+            // 読み込み直す前(今の訳)の文字を控えておき、読み込み直した後に、作り置きの文字を置き換える
+            var before = TakeSnapshot();
+            // 言語を設定し直すと、ゲームが翻訳を読み込み直し、メニューなどの文字も更新される
+            try { tt.SetLanguage(TextTranslation.Language.JAPANESE); }
+            catch (NullReferenceException) { }
+            ReplaceCachedTexts(before, TakeSnapshot());
+            // 表示中の会話・壁文字はそのままでは変わらないので、描き直させる
+            RefreshOpenTexts();
+        }
 
         private static void RefreshOpenTexts()
         {
@@ -1115,6 +1223,241 @@ namespace JapaneseRewrite
             catch (Exception e)
             {
                 Instance?.ModHelper.Console.WriteLine("表示中の壁文字を描き直せませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        // ---- 作り置きの文字を、切り替え後の訳に置き換える ----
+        // 「話しかける：(人名)」などの操作案内は場面の読み込み時に、ワープの出発・到着時刻はワープした時に
+        // 文字が組み立てられ、そのまま使い回される。翻訳を読み込み直しても変わらないので、
+        // 切り替える前後の訳を見比べて、同じ項目の新しい訳に置き換える
+
+        // ある時点の訳。UI：番号 → 文字、Names：会話の人名の鍵 → 文字
+        private class TextSnapshot
+        {
+            public readonly Dictionary<int, string> UI = new Dictionary<int, string>();
+            public readonly Dictionary<string, string> Names = new Dictionary<string, string>();
+        }
+
+        private const int UiTalkTo = 273;                                       // 「話しかける：」
+        private static readonly int[] UiWarpLog = { 1300, 802, 800, 801 };      // 戻りワープの案内・出発時刻・到着時刻
+        private static int[] _uiIds;                                            // UIの訳にある番号(Translation.xml から調べる)
+        private static readonly List<WeakReference> _prompts = new List<WeakReference>(); // 作られた操作案内
+        private static int _promptsPruneAt = 1024;
+        // ワープの記録に使われた、これまでの訳(番号 → 文字の一覧)
+        private static readonly Dictionary<int, HashSet<string>> _warpVariants = new Dictionary<int, HashSet<string>>();
+
+        private static int[] UiIds()
+        {
+            if (_uiIds != null) return _uiIds;
+            var ids = new List<int>();
+            if (_xml != null)
+            {
+                int from = _xml.IndexOf("<table_ui>", StringComparison.Ordinal);
+                int to = from < 0 ? -1 : _xml.IndexOf("</table_ui>", from, StringComparison.Ordinal);
+                if (to > from)
+                    foreach (Match m in Regex.Matches(_xml.Substring(from, to - from), @"<key>\s*(\d+)\s*</key>"))
+                        ids.Add(int.Parse(m.Groups[1].Value));
+            }
+            return _uiIds = ids.Distinct().ToArray();
+        }
+
+        private static TextSnapshot TakeSnapshot()
+        {
+            var s = new TextSnapshot();
+            try
+            {
+                foreach (int id in UiIds())
+                {
+                    string v = UITextLibrary.GetString((UITextType)id);
+                    if (!string.IsNullOrEmpty(v)) s.UI[id] = v;
+                }
+                foreach (var tree in Resources.FindObjectsOfTypeAll<CharacterDialogueTree>())
+                {
+                    string key = tree == null ? null : F_TreeName?.GetValue(tree) as string;
+                    if (string.IsNullOrEmpty(key) || s.Names.ContainsKey(key)) continue;
+                    string v = TextTranslation.Translate(key);
+                    if (!string.IsNullOrEmpty(v)) s.Names[key] = v;
+                }
+                foreach (int id in UiWarpLog)
+                {
+                    if (!s.UI.TryGetValue(id, out var v)) continue;
+                    if (!_warpVariants.TryGetValue(id, out var set)) _warpVariants[id] = set = new HashSet<string>();
+                    set.Add(v);
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("今の訳を控えられませんでした: " + e.Message, MessageType.Warning);
+            }
+            return s;
+        }
+
+        // 切り替え前の文字 → 切り替え後の文字 の対応表を作る。
+        // 今の訳にも同じ文字があるもの(もう置き換わっている、または訳が同じもの)は入れない
+        private static Dictionary<string, string> MakeReplaceMap<T>(Dictionary<T, string> before, Dictionary<T, string> after)
+        {
+            var current = new HashSet<string>(after.Values.Select(v => v.Trim()));
+            var map = new Dictionary<string, string>();
+            foreach (var kv in before.OrderBy(kv => kv.Key))
+            {
+                string from = kv.Value.Trim();
+                if (from.Length == 0 || current.Contains(from) || map.ContainsKey(from)) continue;
+                if (after.TryGetValue(kv.Key, out var to) && to.Trim().Length > 0) map[from] = to.Trim();
+            }
+            return map;
+        }
+
+        // 文字の区切り方：そのまま → ボタンの絵で区切る → すべてのタグと改行で区切る
+        private static readonly Regex[] PromptSplitters =
+        {
+            null, new Regex(@"(<CMD[^<>]*>)"), new Regex(@"(<[^<>]+>|[\r\n]+)")
+        };
+
+        // 操作案内の文字を置き換える。前後の空白と、<CMD>(ボタンの絵が入る場所)などのタグは残す
+        private static string ReplaceText(string text, Dictionary<string, string> ui, Dictionary<string, string> names, string oldTalk, string newTalk)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            // 訳の文自体にタグや改行が入っているものもあるので、大きいまとまりから順に試す
+            foreach (var splitter in PromptSplitters)
+            {
+                var parts = splitter == null ? new[] { text } : splitter.Split(text);
+                for (int i = 0; i < parts.Length; i += 2) // 奇数番目はタグと改行
+                    parts[i] = ReplacePart(parts[i], ui, names, oldTalk, newTalk);
+                string joined = string.Concat(parts);
+                if (joined != text) return joined;
+            }
+            return text;
+        }
+
+        private static string ReplacePart(string part, Dictionary<string, string> ui, Dictionary<string, string> names, string oldTalk, string newTalk)
+        {
+            string core = part.Trim();
+            if (core.Length == 0) return part;
+            string lead = part.Substring(0, part.IndexOf(core, StringComparison.Ordinal));
+            string tail = part.Substring(lead.Length + core.Length);
+
+            // 「話しかける：(人名)」
+            if (!string.IsNullOrEmpty(oldTalk) && core.Length > oldTalk.Length && core.StartsWith(oldTalk, StringComparison.Ordinal)
+                && core.IndexOf('<') < 0)
+            {
+                string rest = core.Substring(oldTalk.Length);
+                string name = rest.Trim();
+                string gap = rest.Substring(0, rest.IndexOf(name, StringComparison.Ordinal));
+                return lead + newTalk + gap + (names.TryGetValue(name, out var n) ? n : name) + tail;
+            }
+            if (ui.TryGetValue(core, out var to) || names.TryGetValue(core, out to)) return lead + to + tail;
+            return part;
+        }
+
+        private static void ReplaceCachedTexts(TextSnapshot before, TextSnapshot after)
+        {
+            var ui = MakeReplaceMap(before.UI, after.UI);
+            var names = MakeReplaceMap(before.Names, after.Names);
+            before.UI.TryGetValue(UiTalkTo, out var oldTalk);
+            after.UI.TryGetValue(UiTalkTo, out var newTalk);
+            oldTalk = oldTalk?.Trim() ?? "";
+            newTalk = newTalk?.Trim() ?? "";
+            if (newTalk.Length == 0) oldTalk = "";
+
+            // 操作案内(話しかける・読む・乗る・道具の使い方など)
+            try
+            {
+                PrunePrompts();
+                foreach (var w in _prompts)
+                {
+                    if (!(w.Target is ScreenPrompt p)) continue;
+                    string text = p.GetText();
+                    string to = ReplaceText(text, ui, names, oldTalk, newTalk);
+                    if (to != text) p.SetText(to);
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("操作案内を切り替えられませんでした: " + e.Message, MessageType.Warning);
+            }
+
+            // 画面に出ている、そのほかの表示(UIの訳と全体が一致するものだけ)
+            try
+            {
+                foreach (var t in FindObjectsOfType<Text>())
+                {
+                    if (t == null || string.IsNullOrEmpty(t.text)) continue;
+                    string core = t.text.Trim();
+                    if (core.Length > 0 && ui.TryGetValue(core, out var to)) t.text = t.text.Replace(core, to);
+                }
+            }
+            catch (Exception e)
+            {
+                Instance?.ModHelper.Console.WriteLine("画面の表示を切り替えられませんでした: " + e.Message, MessageType.Warning);
+            }
+        }
+
+        private static void PrunePrompts()
+        {
+            var seen = new HashSet<object>();
+            _prompts.RemoveAll(w => { var t = w.Target; return t == null || !seen.Add(t); });
+            _promptsPruneAt = Math.Max(1024, _prompts.Count * 2);
+        }
+
+        // 操作案内が作られたら覚えておく(ゲームには、作られた案内の一覧が無いため)
+        private static void OnPromptCreated(ScreenPrompt __instance)
+        {
+            _prompts.Add(new WeakReference(__instance));
+            if (_prompts.Count >= _promptsPruneAt) PrunePrompts();
+        }
+
+        // ワープの記録は、組み立て済みの文字が返ってくる。別の訳で書かれた部分を、今の訳に置き換える
+        private static void OnGetTextNode(ref string __result)
+        {
+            if (string.IsNullOrEmpty(__result) || _warpVariants.Count == 0) return;
+            try
+            {
+                foreach (int id in UiWarpLog)
+                {
+                    if (!_warpVariants.TryGetValue(id, out var set)) continue;
+                    string now = UITextLibrary.GetString((UITextType)id);
+                    if (!string.IsNullOrEmpty(now)) __result = ReplaceVariants(__result, set, now);
+                }
+            }
+            catch { }
+        }
+
+        private static string ReplaceVariants(string text, IEnumerable<string> variants, string now)
+        {
+            foreach (var v in variants)
+            {
+                if (v == now || v.Trim().Length == 0) continue;
+                // 改行や空白の数は、組み立てたときに変わっていることがあるので、違っていてもよいことにする
+                string pattern = string.Join(@"\s*", v.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape));
+                if (v.EndsWith(" ")) pattern += " ?";
+                text = Regex.Replace(text, pattern, m => now);
+            }
+            return text;
+        }
+
+        // 上の2つをゲームに組み込む。片方が失敗しても、MODのほかの機能には影響させない
+        private void PatchCachedTexts(Harmony harmony)
+        {
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            try
+            {
+                var post = new HarmonyMethod(AccessTools.Method(typeof(JapaneseRewrite), nameof(OnPromptCreated)));
+                foreach (var ctor in typeof(ScreenPrompt).GetConstructors(all)) harmony.Patch(ctor, postfix: post);
+            }
+            catch (Exception e)
+            {
+                ModHelper.Console.WriteLine("操作案内の切り替えを準備できませんでした: " + e.Message, MessageType.Warning);
+            }
+            try
+            {
+                var post = new HarmonyMethod(AccessTools.Method(typeof(JapaneseRewrite), nameof(OnGetTextNode)));
+                foreach (var type in AccessTools.GetTypesFromAssembly(typeof(NomaiText).Assembly).Where(t => typeof(NomaiText).IsAssignableFrom(t)))
+                    foreach (var m in type.GetMethods(all).Where(m => m.Name == "GetTextNode" && m.ReturnType == typeof(string) && !m.IsAbstract))
+                        harmony.Patch(m, postfix: post);
+            }
+            catch (Exception e)
+            {
+                ModHelper.Console.WriteLine("ワープの記録の切り替えを準備できませんでした: " + e.Message, MessageType.Warning);
             }
         }
 
@@ -1341,7 +1684,7 @@ namespace JapaneseRewrite
                 if (_officialXml == null) _officialXml = __result;
                 if (_mode == 1) __result = _officialXml;
                 else if (_mode == 2 && _enXml != null) __result = _enXml;
-                else if (OptTranslation) __result = _xml;
+                else if (OptTranslation) __result = ModXml;
                 else __result = _officialXml;
             }
         }
@@ -1351,5 +1694,11 @@ namespace JapaneseRewrite
     {
         public Font font;
         public int size;
+    }
+
+    // 選択肢のカーソルの、元の高さを覚えておく目印。複製されたときにも引き継がれる
+    public class OrigPosTag : MonoBehaviour
+    {
+        public float y;
     }
 }

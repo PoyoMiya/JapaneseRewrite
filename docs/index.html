@@ -46,6 +46,8 @@ header{border-bottom:1px solid var(--line)}
   <div class="tg">
     <label><input type="checkbox" id="showEn">原文</label>
     <label><input type="checkbox" id="showOff">公式訳</label>
+    <label><input type="checkbox" id="showCl">古典SF訳</label>
+    <label><input type="checkbox" id="showBr" checked>ゲーム内の改行</label>
     <button id="fold" type="button" hidden>すべて閉じる</button>
   </div>
   <nav class="modes" id="modes" aria-label="テキストの種類">
@@ -80,9 +82,11 @@ h3 code{font:12px "M PLUS 1 Code",monospace;color:var(--mute)}
 </div>
 
 <style>
-.ln .en,.ln .off,.blk .en,.blk .off,.row .en,.row .off{display:none;font-size:13.5px;color:var(--mute);line-height:1.55;margin-top:2px}
+.ln .en,.ln .off,.ln .cl,.blk .en,.blk .off,.blk .cl,.row .en,.row .off,.row .cl{display:none;font-size:13.5px;color:var(--mute);line-height:1.55;margin-top:2px}
 .ln .off::before,.blk .off::before,.row .off::before{content:"公式 ";color:var(--sand);font-weight:500}
-body.en .en,body.off .off{display:block!important}
+.ln .cl::before,.blk .cl::before,.row .cl::before{content:"古典 ";color:var(--nomai);font-weight:500}
+body.nobr br.g{display:none}
+body.en .en,body.off .off,body.cl .cl{display:block!important}
 .node{margin:6px 0 10px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .node.root{border-left:4px solid var(--fire)}
 .nid{font:12px/1.4 "M PLUS 1 Code",monospace;color:var(--mute);margin-bottom:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -114,6 +118,7 @@ details.sl{margin-bottom:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .row .tag{font-size:12px;color:var(--mute);white-space:nowrap;align-self:start;background:var(--chip);border-radius:4px;padding:1px 6px}
 .row>div{grid-column:1}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr)}.row .tag{grid-row:1;justify-self:start;white-space:normal}}
 .sm{font-size:.82em}.c-orange{color:#e8862e}.c-lightblue{color:var(--nomai)}.c-grey{color:var(--mute)}
 .hit{animation:hl 1.6s ease-out}
 @keyframes hl{0%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
@@ -136,22 +141,26 @@ function fmt(s,speaker){
   h=h.replace(/&lt;color=([a-z]+)&gt;/gi,(m,c)=>`<span class="c-${c.toLowerCase()}">`).replace(/&lt;\/color&gt;/gi,'</span>');
   h=h.replace(/&lt;(SmallText|size=\d+)&gt;/gi,'<span class="sm">').replace(/&lt;\/(SmallText|size)&gt;/gi,'</span>');
   h=h.replace(/&lt;[^&]{1,40}?&gt;/g,'');
+  h=h.replace(/\n/g,'<br class="g">');
   if(speaker)h=h.replace(/^([^：<]{1,10})：/,'<span class="sp">$1</span>：').replace(/^([A-Z][A-Z' ]{1,14}):/,'<span class="sp">$1</span>:');
   return h;
 }
-const plain=s=>String(s||'').replace(/<[^>]+>/g,'');
+const nobr=s=>String(s||'').replace(/([!-~])\n(?=[!-~])/g,'$1 ').replace(/\n/g,'');
+const plain=s=>nobr(s).replace(/<[^>]+>/g,'');
 const DATA={},FILES={d:'dlg.json',n:'nomai.json',s:'shiplog.json',u:'flat.json',o:'flat.json'};
 const load=m=>DATA[FILES[m]]?Promise.resolve(DATA[FILES[m]]):fetch(FILES[m]).then(r=>r.json()).then(d=>DATA[FILES[m]]=d);
 let mode='d',idx=0,tab=0;
 const nav=$('#nav'),main=$('#main');
-try{for(const k of ['en','off'])if(localStorage.getItem('ow-'+k)==='1'){$('#show'+(k==='en'?'En':'Off')).checked=true;document.body.classList.add(k)}}catch(e){}
-for(const [id,k] of [['#showEn','en'],['#showOff','off']])$(id).addEventListener('change',e=>{document.body.classList.toggle(k,e.target.checked);try{localStorage.setItem('ow-'+k,e.target.checked?'1':'0')}catch(_){}});
-const three=(t,cls,sp)=>`<div class="${cls}"><div>${fmt(t[1],sp)}</div><div class="en">${fmt(t[0],sp)}</div><div class="off">${fmt(t[2]||'（なし）',sp)}</div></div>`;
+try{for(const k of ['en','off','cl'])if(localStorage.getItem('ow-'+k)==='1'){$('#show'+({en:'En',off:'Off',cl:'Cl'})[k]).checked=true;document.body.classList.add(k)}}catch(e){}
+try{if(localStorage.getItem('ow-br')==='0'){$('#showBr').checked=false;document.body.classList.add('nobr')}}catch(e){}
+$('#showBr').addEventListener('change',e=>{document.body.classList.toggle('nobr',!e.target.checked);try{localStorage.setItem('ow-br',e.target.checked?'1':'0')}catch(_){}});
+for(const [id,k] of [['#showEn','en'],['#showOff','off'],['#showCl','cl']])$(id).addEventListener('change',e=>{document.body.classList.toggle(k,e.target.checked);try{localStorage.setItem('ow-'+k,e.target.checked?'1':'0')}catch(_){}});
+const three=(t,cls,sp)=>`<div class="${cls}"><div>${fmt(t[1],sp)}</div><div class="en">${fmt(t[0],sp)}</div><div class="off">${fmt(t[2]||'（なし）',sp)}</div><div class="cl">${fmt(t[3]||'（なし）',sp)}</div></div>`;
 
 /* 会話 */
 function dlgCount(c){let n=0;for(const t of c.trees){if(t.flat)n+=t.flat.length;else for(const x of t.nodes)n+=x.pages.length+x.opts.length}return n}
 function dlgTree(t){
-  if(t.flat)return '<p class="note">分岐の情報がない会話です。収録順に並べています。</p>'+t.flat.map(x=>x.o?`<div class="opt">${fmt(x.t[1])}<div class="ln"><div class="en">${fmt(x.t[0])}</div><div class="off">${fmt(x.t[2])}</div></div></div>`:three(x.t,'ln')).join('');
+  if(t.flat)return '<p class="note">分岐の情報がない会話です。収録順に並べています。</p>'+t.flat.map(x=>x.o?`<div class="opt">${fmt(x.t[1])}<div class="ln"><div class="en">${fmt(x.t[0])}</div><div class="off">${fmt(x.t[2])}</div><div class="cl">${fmt(x.t[3])}</div></div></div>`:three(x.t,'ln')).join('');
   const map={};t.nodes.forEach(n=>map[n.id]=n);const seen=new Set(),anchor={};let uid=0;
   function node(id,root){
     const n=map[id];if(!n)return '';
@@ -160,7 +169,7 @@ function dlgTree(t){
     let h=`<div class="node${root?' root':''}" id="${a}"><div class="nid">${esc(n.id)}${n.cond.map(c=>`<span class="cond">${c==='DEFAULT'?'最初に話しかけたとき':'条件：'+esc(c)}</span>`).join('')}</div>${n.pages.map(p=>three(p,'ln')).join('')}</div>`;
     if(n.opts.length||n.next){
       h+='<div class="br">';
-      for(const o of n.opts){h+=`<div class="opt">${fmt(o.t[1])}<div class="ln"><div class="en">${fmt(o.t[0])}</div><div class="off">${fmt(o.t[2])}</div></div></div>`;h+=o.to?node(o.to):'<div class="cont">（会話を終える）</div>'}
+      for(const o of n.opts){h+=`<div class="opt">${fmt(o.t[1])}<div class="ln"><div class="en">${fmt(o.t[0])}</div><div class="off">${fmt(o.t[2])}</div><div class="cl">${fmt(o.t[3])}</div></div></div>`;h+=o.to?node(o.to):'<div class="cont">（会話を終える）</div>'}
       if(n.next)h+='<div class="cont">↓ 続けて</div>'+node(n.next);
       h+='</div>';
     }
@@ -175,7 +184,7 @@ function dlgTree(t){
 function nomaiTree(bs){
   const kids={},ids=new Set(bs.map(b=>b.id));
   for(const b of bs){const p=b.p&&ids.has(b.p)?b.p:'';(kids[p]=kids[p]||[]).push(b)}
-  const rec=p=>(kids[p]||[]).map(b=>`<div class="blk"><div>${fmt(b.t[1],1)}</div><div class="en">${fmt(b.t[0],1)}</div><div class="off">${fmt(b.t[2]||'（なし）',1)}</div></div>`+((kids[b.id]||[]).length?`<div class="br">${rec(b.id)}</div>`:'')).join('');
+  const rec=p=>(kids[p]||[]).map(b=>`<div class="blk"><div>${fmt(b.t[1],1)}</div><div class="en">${fmt(b.t[0],1)}</div><div class="off">${fmt(b.t[2]||'（なし）',1)}</div><div class="cl">${fmt(b.t[3]||'（なし）',1)}</div></div>`+((kids[b.id]||[]).length?`<div class="br">${rec(b.id)}</div>`:'')).join('');
   return rec('');
 }
 const nCount=p=>p.areas.reduce((n,a)=>n+a.objs.length,0);
@@ -198,7 +207,7 @@ function drawNav(d){
 }
 const uiCats=d=>[...new Set(d.ui.map(r=>r[4]))];
 function render(){
-  document.body.className=[mode==='n'?'m-n':'m-d',mode==='o'?'flat':'',$('#showEn').checked?'en':'',$('#showOff').checked?'off':''].join(' ');
+  document.body.className=[mode==='n'?'m-n':'m-d',mode==='o'?'flat':'',$('#showEn').checked?'en':'',$('#showOff').checked?'off':'',$('#showCl').checked?'cl':'',$('#showBr').checked?'':'nobr'].join(' ');
   document.querySelectorAll('#modes a').forEach(a=>a.setAttribute('aria-current',a.dataset.m===mode));
   $('#fold').hidden=!/[ns]/.test(mode);
   load(mode).then(d=>{
@@ -225,7 +234,7 @@ function render(){
 }
 function more(){
   const list=$('#list');if(!list)return;const end=Math.min(shown+200,flatRows.length);
-  list.insertAdjacentHTML('beforeend',flatRows.slice(shown,end).map(t=>`<div class="row"><div>${fmt(t[1])}</div><span class="tag">${esc(t[3]||'')}</span><div class="en">${fmt(t[0])}</div><div class="off">${fmt(t[2]||'（なし）')}</div></div>`).join(''));
+  list.insertAdjacentHTML('beforeend',flatRows.slice(shown,end).map(t=>`<div class="row"><div>${fmt(t[1])}</div><span class="tag">${esc(t[3]||'')}</span><div class="en">${fmt(t[0])}</div><div class="off">${fmt(t[2]||'（なし）')}</div><div class="cl">${fmt(t[mode==='u'?5:4]||'（なし）')}</div></div>`).join(''));
   shown=end;$('#more')?.remove();
   if(shown<flatRows.length)list.insertAdjacentHTML('afterend',`<button class="more" id="more">続きを表示（残り${flatRows.length-shown}件）</button>`);
 }
@@ -254,7 +263,7 @@ $('#q').addEventListener('input',e=>{clearTimeout(timer);timer=setTimeout(()=>se
 function search(q){
   if(!q){render();return}
   Promise.all(['d','n','s','u'].map(load)).then(()=>{
-    const ql=q.toLowerCase(),out=[],has=l=>l.some(s=>s&&s.toLowerCase().includes(ql));
+    const ql=q.toLowerCase(),out=[],has=l=>l.some(s=>s&&nobr(s).toLowerCase().includes(ql));
     DATA['dlg.json'].forEach((c,ci)=>c.trees.forEach((t,ti)=>{const ls=t.flat?t.flat.map(x=>x.t):t.nodes.flatMap(n=>[...n.pages,...n.opts.map(o=>o.t)]);for(const l of ls)if(has(l))out.push(['d',ci,ti,'会話・'+c.name,l])}));
     DATA['nomai.json'].forEach((p,pi)=>p.areas.forEach(a=>a.objs.forEach(o=>o.blocks.forEach(b=>{if(has(b.t))out.push(['n',pi,0,'ノマイ・'+p.name+'・'+a.name,b.t])}))));
     const slWalk=(es,pi,pn)=>es.forEach(e=>{if(has(e.name))out.push(['s',pi,0,'航行記録・'+pn,e.name]);e.facts.forEach(x=>{if(has(x.t))out.push(['s',pi,0,'航行記録・'+pn+'・'+(e.name[1]||e.name[0]),x.t])});slWalk(e.kids,pi,pn)});

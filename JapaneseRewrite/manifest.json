@@ -4,7 +4,7 @@
   "author": "Himemiya",
   "name": "Japanese Rewrite",
   "uniqueName": "Himemiya.JapaneseRewrite",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "owmlVersion": "2.15.1",
   "dependencies": []
 }
